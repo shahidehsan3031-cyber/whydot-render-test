@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "playwright": "^1.66.1",
+    "procedural-animals": "github:majidmanzarpour/threejs-procedural-animals",
+    "three": "^0.186.0"
+  }
+}

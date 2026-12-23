@@ -1,0 +1,86 @@
+name: render-camel-proof
+
+# Camel film Scene 1 coded proof: 150 frames (5.0 s @ 30 fps) at native
+# 1080x1920 with the kit polish layer ON (PMREM env, AO, golden preset),
+# split across 10 parallel jobs on GitHub's runners (no GPU -> SwiftShader),
+# chunks encoded at full HD on the runners, concatenated into one MP4.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { idx: 0, start: 0,   end: 14 }
+          - { idx: 1, start: 15,  end: 29 }
+          - { idx: 2, start: 30,  end: 44 }
+          - { idx: 3, start: 45,  end: 59 }
+          - { idx: 4, start: 60,  end: 74 }
+          - { idx: 5, start: 75,  end: 89 }
+          - { idx: 6, start: 90,  end: 104 }
+          - { idx: 7, start: 105, end: 119 }
+          - { idx: 8, start: 120, end: 134 }
+          - { idx: 9, start: 135, end: 149 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Install Playwright + Chromium
+        working-directory: camel-project
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }} (1080x1920, polish on)
+        working-directory: camel-project
+        env:
+          Q: "tex=2&aniso=16&env=1&mirror=1&ao=1&preset=golden&blob=0.8"
+        run: node render.mjs frames "${{ matrix.start }}-${{ matrix.end }}"
+      - name: Encode chunk (native 1080x1920)
+        working-directory: camel-project
+        run: |
+          ffmpeg -v error -y -framerate 30 -start_number ${{ matrix.start }} -i frames/f%04d.jpg -frames:v 15 \
+            -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 \
+            camel-chunk-${{ matrix.idx }}.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 camel-chunk-${{ matrix.idx }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camel-chunk-${{ matrix.idx }}
+          path: camel-project/camel-chunk-${{ matrix.idx }}.mp4
+          retention-days: 7
+
+  concat:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: camel-chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Concat chunks into the proof film
+        run: |
+          ls -la chunks
+          for i in 0 1 2 3 4 5 6 7 8 9; do echo "file '$PWD/chunks/camel-chunk-$i.mp4'"; done > list.txt
+          cat list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy camel-scene1-proof.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 camel-scene1-proof.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camel-film
+          path: camel-scene1-proof.mp4
+          retention-days: 7

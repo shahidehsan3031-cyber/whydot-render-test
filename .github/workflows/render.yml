@@ -1,0 +1,73 @@
+name: render-proof
+
+# Proof test: render 240 frames (8.0 s @ 30 fps) of the kit's soldier example
+# split across 6 parallel jobs on GitHub's runners (no GPU -> SwiftShader
+# software WebGL, the kit's stock path), encode each chunk, concat to one MP4.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { idx: 0, start: 0,   end: 39 }
+          - { idx: 1, start: 40,  end: 79 }
+          - { idx: 2, start: 80,  end: 119 }
+          - { idx: 3, start: 120, end: 159 }
+          - { idx: 4, start: 160, end: 199 }
+          - { idx: 5, start: 200, end: 239 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright + Chromium
+        working-directory: project
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
+        working-directory: project
+        run: node render.mjs frames "${{ matrix.start }}-${{ matrix.end }}"
+      - name: Encode chunk
+        working-directory: project
+        run: |
+          ffmpeg -v error -y -framerate 30 -start_number ${{ matrix.start }} -i frames/f%04d.jpg -frames:v 40 \
+            -vf "scale=540:960:flags=lanczos" -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -r 30 \
+            chunk-${{ matrix.idx }}.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 chunk-${{ matrix.idx }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.idx }}
+          path: project/chunk-${{ matrix.idx }}.mp4
+          retention-days: 7
+
+  concat:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Concat chunks into final film
+        run: |
+          ls -la chunks
+          for i in 0 1 2 3 4 5; do echo "file '$PWD/chunks/chunk-$i.mp4'"; done > list.txt
+          cat list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy final-film.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 final-film.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-film
+          path: final-film.mp4
+          retention-days: 7

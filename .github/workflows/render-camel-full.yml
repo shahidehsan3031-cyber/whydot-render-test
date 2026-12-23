@@ -1,0 +1,96 @@
+name: render-camel-full
+
+# Camel FULL film: 2,578 frames (85.9 s @ 30 fps) at native 1080x1920 with
+# the kit polish layer ON, split across 20 parallel jobs on GitHub runners
+# (no GPU -> SwiftShader), chunks encoded at full HD, concatenated into one
+# silent MP4. Audio is added locally afterwards.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { idx: 0,  start: 0,    end: 128,  n: 129 }
+          - { idx: 1,  start: 129,  end: 257,  n: 129 }
+          - { idx: 2,  start: 258,  end: 386,  n: 129 }
+          - { idx: 3,  start: 387,  end: 515,  n: 129 }
+          - { idx: 4,  start: 516,  end: 644,  n: 129 }
+          - { idx: 5,  start: 645,  end: 773,  n: 129 }
+          - { idx: 6,  start: 774,  end: 902,  n: 129 }
+          - { idx: 7,  start: 903,  end: 1031, n: 129 }
+          - { idx: 8,  start: 1032, end: 1160, n: 129 }
+          - { idx: 9,  start: 1161, end: 1289, n: 129 }
+          - { idx: 10, start: 1290, end: 1418, n: 129 }
+          - { idx: 11, start: 1419, end: 1547, n: 129 }
+          - { idx: 12, start: 1548, end: 1676, n: 129 }
+          - { idx: 13, start: 1677, end: 1805, n: 129 }
+          - { idx: 14, start: 1806, end: 1934, n: 129 }
+          - { idx: 15, start: 1935, end: 2063, n: 129 }
+          - { idx: 16, start: 2064, end: 2192, n: 129 }
+          - { idx: 17, start: 2193, end: 2321, n: 129 }
+          - { idx: 18, start: 2322, end: 2450, n: 129 }
+          - { idx: 19, start: 2451, end: 2577, n: 127 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Install Playwright + Chromium
+        working-directory: camel-full-project
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }} (1080x1920, polish on)
+        working-directory: camel-full-project
+        env:
+          Q: "tex=2&aniso=16&env=1&mirror=1&ao=1&preset=golden&blob=0.8"
+        run: node render.mjs frames "${{ matrix.start }}-${{ matrix.end }}"
+      - name: Encode chunk (native 1080x1920)
+        working-directory: camel-full-project
+        run: |
+          ffmpeg -v error -y -framerate 30 -start_number ${{ matrix.start }} -i frames/f%04d.jpg -frames:v ${{ matrix.n }} \
+            -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 \
+            full-chunk-${{ matrix.idx }}.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 full-chunk-${{ matrix.idx }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-chunk-${{ matrix.idx }}
+          path: camel-full-project/full-chunk-${{ matrix.idx }}.mp4
+          retention-days: 7
+
+  concat:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: full-chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Concat chunks into the silent film
+        run: |
+          ls -la chunks
+          for i in $(seq 0 19); do echo "file '$PWD/chunks/full-chunk-$i.mp4'"; done > list.txt
+          cat list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy camel-full-silent.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 camel-full-silent.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: camel-full-film
+          path: camel-full-silent.mp4
+          retention-days: 7

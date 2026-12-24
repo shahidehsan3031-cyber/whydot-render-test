@@ -1,0 +1,113 @@
+name: Render OneLuckyBloke 10s (3D Cel-Shaded Engine)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_suffix:
+        description: "Release tag suffix (e.g. v1)"
+        required: false
+        default: "v1"
+
+permissions:
+  contents: write
+
+jobs:
+  render_shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { idx: 0, start: 0, end: 19 }
+          - { idx: 1, start: 20, end: 39 }
+          - { idx: 2, start: 40, end: 59 }
+          - { idx: 3, start: 60, end: 79 }
+          - { idx: 4, start: 80, end: 99 }
+          - { idx: 5, start: 100, end: 119 }
+          - { idx: 6, start: 120, end: 139 }
+          - { idx: 7, start: 140, end: 159 }
+          - { idx: 8, start: 160, end: 179 }
+          - { idx: 9, start: 180, end: 199 }
+          - { idx: 10, start: 200, end: 219 }
+          - { idx: 11, start: 220, end: 239 }
+          - { idx: 12, start: 240, end: 259 }
+          - { idx: 13, start: 260, end: 279 }
+          - { idx: 14, start: 280, end: 299 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Xvfb, Mesa OpenGL/EGL & Blender 5.3.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglu1-mesa libxi6 libxkbcommon0 libxrender1 libsm6 libxxf86vm1 libxfixes3 libegl1 libglx-mesa0
+          python -m pip install --upgrade pip
+          python -m pip install -r oneluckybloke-10s/requirements.txt
+      - name: Render 1280x720 3D cel-shaded frames ${{ matrix.start }}-${{ matrix.end }}
+        run: |
+          mkdir -p oneluckybloke-10s/out oneluckybloke-10s/assets
+          base64 -d oneluckybloke-10s/assets_b64/Anton-Regular.ttf.b64 > oneluckybloke-10s/assets/Anton-Regular.ttf
+          xvfb-run -a -s '-screen 0 1280x720x24' python -B oneluckybloke-10s/olb_render.py \
+            --out oneluckybloke-10s/out \
+            --font oneluckybloke-10s/assets/Anton-Regular.ttf \
+            --span ${{ matrix.start }} ${{ matrix.end }}
+          ls oneluckybloke-10s/out/frames/*.png | wc -l
+          tar -cf olb-frames-chunk-${{ matrix.idx }}.tar -C oneluckybloke-10s/out/frames .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olb-frames-${{ matrix.idx }}
+          path: olb-frames-chunk-${{ matrix.idx }}.tar
+          retention-days: 5
+
+  master_and_release:
+    needs: render_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ffmpeg & Python mastering deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install Pillow==13.0.0 numpy==2.5.5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: olb-frames-*
+          merge-multiple: true
+          path: chunks
+      - name: Assemble 300 frames and master sample_10s_engine.mp4
+        run: |
+          mkdir -p oneluckybloke-10s/out/frames oneluckybloke-10s/assets
+          for f in chunks/olb-frames-chunk-*.tar; do
+            tar -xf "$f" -C oneluckybloke-10s/out/frames
+          done
+          echo "Assembled frames:"
+          ls oneluckybloke-10s/out/frames/*.png | wc -l
+          base64 -d oneluckybloke-10s/assets_b64/Anton-Regular.ttf.b64 > oneluckybloke-10s/assets/Anton-Regular.ttf
+          base64 -d oneluckybloke-10s/assets_b64/BarlowCondensed-Bold.ttf.b64 > oneluckybloke-10s/assets/BarlowCondensed-Bold.ttf
+          base64 -d oneluckybloke-10s/assets_b64/audio_master.mp3.b64 > oneluckybloke-10s/assets/audio_master.mp3
+          python -B oneluckybloke-10s/olb_finish.py \
+            --frames oneluckybloke-10s/out/frames \
+            --audio oneluckybloke-10s/assets/audio_master.mp3 \
+            --anton oneluckybloke-10s/assets/Anton-Regular.ttf \
+            --barlow oneluckybloke-10s/assets/BarlowCondensed-Bold.ttf \
+            --out oneluckybloke-10s/out/sample_10s_engine.mp4 \
+            --sheet oneluckybloke-10s/out/sample_10s_engine_sheet.jpg
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="oneluckybloke-10s-${{ inputs.tag_suffix }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          git push --delete origin "$TAG" 2>/dev/null || true
+          gh release create "$TAG" \
+            oneluckybloke-10s/out/sample_10s_engine.mp4 \
+            oneluckybloke-10s/out/sample_10s_engine_sheet.jpg \
+            --title "OneLuckyBloke 10s 3D Cel-Shaded Engine Master (${{ inputs.tag_suffix }})" \
+            --notes "300-frame 1280x720 30fps Blender 5.3.1 EEVEE 2-tone cel-shaded + inverted-hull ink-outline render with HUD, Anton captions, and -14 LUFS British VO + orchestral/SFX mix."

@@ -697,3 +697,70 @@ export function buildWorld(scene) {
   twig.position.set(-1.45, 0.80, 0.52);
   twig.castShadow = true;
   hedgeGroup.add(twig);
+
+  const flowerColors = ['#fff275', '#ffffff', '#ff94b8', '#90c8ff'];
+  for (let i = 0; i < 65; i++) {
+    const ang = i * 2.39996;
+    const rad = 1.2 + (i % 13) * 0.65;
+    const fx = Math.cos(ang) * rad;
+    const fz = Math.sin(ang) * rad * 0.75 - 1.2;
+    const fl = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 6, 6),
+      makeMat({ color: flowerColors[i % flowerColors.length], roughness: 0.7 })
+    );
+    fl.position.set(fx, 0.04, fz);
+    scene.add(fl);
+  }
+
+  const meadowWalnuts = [];
+  const wCoords = [[0.2, 0.07, 0.35], [0.65, 0.07, 0.10], [-0.3, 0.07, 0.55], [0.95, 0.07, 0.50], [0.0, 0.07, -0.25]];
+  for (const [wx, wy, wz] of wCoords) {
+    const w = buildWalnut(0.68);
+    w.position.set(wx, wy, wz);
+    w.rotation.y = wx * 3;
+    scene.add(w);
+    meadowWalnuts.push(w);
+  }
+
+  const autumnLeaves = new THREE.Group();
+  const leafColors = ['#e68a1e', '#d95b16', '#f2b824'];
+  for (let i = 0; i < 42; i++) {
+    const lf = new THREE.Mesh(
+      new THREE.CircleGeometry(0.11 + (i % 3) * 0.03, 6),
+      makeMat({ color: leafColors[i % 3], side: THREE.DoubleSide, roughness: 0.85 })
+    );
+    lf.rotation.x = -Math.PI / 2 + ((i % 5) - 2) * 0.05;
+    lf.rotation.z = i * 1.1;
+    lf.position.set(-2.5 + (i % 11) * 0.52, 0.02 + (i % 3) * 0.005, -1.6 + Math.floor(i / 11) * 0.95);
+    autumnLeaves.add(lf);
+  }
+  autumnLeaves.visible = false;
+  scene.add(autumnLeaves);
+
+  const hawkShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.4, 4.4),
+    new THREE.MeshBasicMaterial({ map: hawkShadowTexture(), transparent: true, depthWrite: false, opacity: 0.92 })
+  );
+  hawkShadow.rotation.x = -Math.PI / 2;
+  hawkShadow.position.set(0, 0.03, 0.4);
+  hawkShadow.visible = false;
+  scene.add(hawkShadow);
+
+  const cloudShadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.4, 24),
+    new THREE.MeshBasicMaterial({ color: '#1b3512', transparent: true, opacity: 0.36, depthWrite: false })
+  );
+  cloudShadow.rotation.x = -Math.PI / 2;
+  cloudShadow.position.set(0.6, 0.025, 0.3);
+  cloudShadow.visible = false;
+  scene.add(cloudShadow);
+
+  function setSeason(autumnAmount) {
+    const cSpring = new THREE.Color('#4f8f34');
+    const cAutumn = new THREE.Color('#d97d1e');
+    oakLeafMat.color.copy(cSpring).lerp(cAutumn, autumnAmount);
+    autumnLeaves.visible = autumnAmount > 0.35;
+  }
+
+  return { clouds, oakLeafMat, meadowWalnuts, autumnLeaves, hawkShadow, cloudShadow, setSeason };
+}

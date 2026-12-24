@@ -448,3 +448,27 @@ export function applyStory(frame, { crow, sparrows, hawk, world }) {
     }
     case 17:
     default: {
+      // Unobstructed over-the-shoulder finale: 3 sparrows on branch watching hawk carry round crow into sky!
+      const hPos = [lerp(0.1, -1.8, s), lerp(2.3, 5.8, s), lerp(-3.0, -11.5, s)];
+      hawk.root.visible = true;
+      hawk.root.position.set(hPos[0], hPos[1], hPos[2]);
+      hawk.root.rotation.set(-0.16, -Math.PI * 0.72, 0.10);
+      hawk.applyState({ flap: Math.sin(t * 5.5) * 0.55, talonReach: 0.25 });
+
+      crow.root.position.set(hPos[0], hPos[1] - 0.88, hPos[2]);
+      crow.root.rotation.set(0.25, Math.PI * 0.2, Math.sin(t * 6) * 0.12);
+      crow.applyState({ fat: 1.0, mood: 'panic', flap: Math.sin(t * 18) * 0.35, mouth: 0.7 });
+
+      sparrows.forEach((sp, i) => {
+        if (i < 3) {
+          sp.root.position.set(1.32 + i * 0.32, 0.82, 0.52 - i * 0.04);
+          sp.root.rotation.set(0, -Math.PI * 0.78, 0);
+          sp.applyState({ mood: 'knowing', headPitch: -0.35, blink: blinkPulse(t, 3.0, i) });
+        } else {
+          sp.root.visible = false;
+        }
+      });
+      break;
+    }
+  }
+}

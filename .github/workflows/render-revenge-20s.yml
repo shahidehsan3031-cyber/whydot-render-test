@@ -4,12 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "preview (12 keyframes + empty plates) or full (600 frames 1080x1920 + finish + audit)"
+        description: "full (600 frames 1080x1920 + finish + audit)"
         required: true
-        default: "preview"
+        default: "full"
         type: choice
         options:
-          - preview
           - full
       tag_suffix:
         description: "Release tag suffix (e.g. v1, v2)"
@@ -20,90 +19,49 @@ permissions:
   contents: write
 
 jobs:
-  preview:
-    if: ${{ inputs.mode == 'preview' }}
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install Zelva Blender 5.3 dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r revenge-20s-project/zelva-skill/requirements.txt
-      - name: Validate runtime & render empty set plates + 12 keyframe previews
-        run: |
-          cd revenge-20s-project/zelva-skill
-          python -B scripts/validate.py --runtime || true
-          python -B scripts/render.py ../out --scene ../project/scene.py --length 600 --empty --preview --sample 10 200 400
-          python -B scripts/render.py ../out --scene ../project/scene.py --length 600 --preview --sample 0 28 68 110 158 210 260 322 385 476 556 590
-      - name: Build preview contact sheet
-        run: |
-          python - <<'EOF'
-          from pathlib import Path
-          from PIL import Image, ImageDraw
-          out = Path("revenge-20s-project/out")
-          samples = sorted((out / "samples").glob("*.png"))
-          plates = sorted((out / "plates").glob("*.png"))
-          all_imgs = [(f"plate-{p.stem}", p) for p in plates] + [(f"f{p.stem}", p) for p in samples]
-          tw, th = 270, 480
-          cols = 5
-          rows = (len(all_imgs) + cols - 1) // cols
-          sheet = Image.new("RGB", (cols * tw, rows * (th + 24)), "#14131D")
-          d = ImageDraw.Draw(sheet)
-          for idx, (label, path) in enumerate(all_imgs):
-              im = Image.open(path).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
-              x = (idx % cols) * tw
-              y = (idx // cols) * (th + 24)
-              sheet.paste(im, (x, y))
-              d.text((x + 8, y + th + 4), label, fill="#F5C841")
-          sheet.save(out / "preview_sheet.jpg", quality=92)
-          print("Saved preview_sheet.jpg with", len(all_imgs), "frames")
-          EOF
-          tar -czf revenge-preview-frames.tar.gz -C revenge-20s-project/out samples plates
-      - name: Publish preview release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="revenge-preview-${{ inputs.tag_suffix }}"
-          gh release delete "$TAG" --yes 2>/dev/null || true
-          git push --delete origin "$TAG" 2>/dev/null || true
-          gh release create "$TAG"             revenge-20s-project/out/preview_sheet.jpg             revenge-preview-frames.tar.gz             --title "The Debt 20s Preview (${{ inputs.tag_suffix }})"             --notes "Zelva Blender 5.3 EEVEE empty plates + 12 keyframe previews."
-
   render_full:
-    if: ${{ inputs.mode == 'full' }}
-    runs-on: macos-15
-    timeout-minutes: 35
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { idx: 0, start: 0,   end: 59  }
-          - { idx: 1, start: 60,  end: 119 }
-          - { idx: 2, start: 120, end: 179 }
-          - { idx: 3, start: 180, end: 239 }
-          - { idx: 4, start: 240, end: 299 }
-          - { idx: 5, start: 300, end: 359 }
-          - { idx: 6, start: 360, end: 419 }
-          - { idx: 7, start: 420, end: 479 }
-          - { idx: 8, start: 480, end: 539 }
-          - { idx: 9, start: 540, end: 599 }
+          - { idx: 0, start: 0, end: 29 }
+          - { idx: 1, start: 30, end: 59 }
+          - { idx: 2, start: 60, end: 89 }
+          - { idx: 3, start: 90, end: 119 }
+          - { idx: 4, start: 120, end: 149 }
+          - { idx: 5, start: 150, end: 179 }
+          - { idx: 6, start: 180, end: 209 }
+          - { idx: 7, start: 210, end: 239 }
+          - { idx: 8, start: 240, end: 269 }
+          - { idx: 9, start: 270, end: 299 }
+          - { idx: 10, start: 300, end: 329 }
+          - { idx: 11, start: 330, end: 359 }
+          - { idx: 12, start: 360, end: 389 }
+          - { idx: 13, start: 390, end: 419 }
+          - { idx: 14, start: 420, end: 449 }
+          - { idx: 15, start: 450, end: 479 }
+          - { idx: 16, start: 480, end: 509 }
+          - { idx: 17, start: 510, end: 539 }
+          - { idx: 18, start: 540, end: 569 }
+          - { idx: 19, start: 570, end: 599 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install Zelva Blender 5.3 dependencies
+      - name: Install Xvfb, Mesa OpenGL/EGL & Zelva Blender 5.3 dependencies
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglu1-mesa libxi6 libxkbcommon0 libxrender1 libsm6 libxxf86vm1 libxfixes3 libegl1 libglx-mesa0
           python -m pip install --upgrade pip
           python -m pip install -r revenge-20s-project/zelva-skill/requirements.txt
       - name: Render full 1080x1920 frames ${{ matrix.start }}-${{ matrix.end }}
         run: |
           cd revenge-20s-project/zelva-skill
-          python -B scripts/render.py ../out --scene ../project/scene.py --length 600 --span ${{ matrix.start }} ${{ matrix.end }}
-          ls ../out/frames | wc -l
+          xvfb-run -a -s '-screen 0 1280x720x24' python -B scripts/render.py ../out --scene ../project/scene.py --length 600 --span ${{ matrix.start }} ${{ matrix.end }}
+          ls ../out/frames/*.png | wc -l
           tar -cf ../../frames-chunk-${{ matrix.idx }}.tar -C ../out/frames .
       - uses: actions/upload-artifact@v4
         with:
@@ -112,7 +70,6 @@ jobs:
           retention-days: 5
 
   finish_full:
-    if: ${{ inputs.mode == 'full' }}
     needs: render_full
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -132,7 +89,7 @@ jobs:
           pattern: revenge-frames-*
           merge-multiple: true
           path: chunks
-      - name: Assemble 600 frames, decode assets, master with finish.py and audit with audit.py
+      - name: Assemble 600 frames, master with finish.py and audit with audit.py
         run: |
           mkdir -p revenge-20s-project/out/frames
           mkdir -p revenge-20s-project/zelva-skill/assets/fonts

@@ -281,7 +281,7 @@ def fist_pose(wrist, curl=1.0, frame=None):
     """Curl fingers into a tight fist (curl=1.0) or relaxed open hand (curl=0.15)."""
     for o in wrist.children:
         if o.name.startswith("Finger_"):
-            rot_x = -88.0 * curl
+            rot_x = 88.0 * curl
             if frame is not None:
                 key(o, frame, r=(rot_x, 0, 0))
             else:
@@ -395,7 +395,7 @@ def build_actor(parent, name, role, state="alley", face_cues=None, face_look=Non
             stroke(chest, [(s * 0.032, -0.118, 0.45), (s * 0.062, -0.124, 0.31), (s * 0.048, -0.112, 0.02)], 0.0016)
     elif not sleeveless:
         # Jacket lapels / zipper front
-        box(chest, (0, -0.112, 0.22), (0.065, 0.024, 0.42), inner_m, bevel=0.004, name="InnerShirt")
+        loft(chest, "InnerShirt", [(0.02, 0.048, 0.012, -0.104), (0.24, 0.056, 0.014, -0.112), (0.44, 0.058, 0.014, -0.094)], inner_m, 0.0012, n=16)
         for s in (-1, 1):
             stroke(chest, [(s * 0.036, -0.125, 0.44), (s * 0.042, -0.126, 0.24), (s * 0.036, -0.115, 0.00)], 0.0018)
         if role == "leader":
@@ -464,9 +464,9 @@ def build_actor(parent, name, role, state="alley", face_cues=None, face_look=Non
 def reach(chest, side, target_world, pole_world, frame, hand_angles=(0, 0, 0), curl=0.95):
     """Two-bone analytical IK in chest space from world wrist target and elbow pole guide."""
     bpy.context.view_layer.update()
-    upper = next(o for o in chest.children if o.name == f"Upper arm_{side}")
-    elbow = next(o for o in upper.children if o.name == f"Elbow_{side}")
-    wrist = next(o for o in elbow.children if o.name == f"Wrist_{side}")
+    upper = next(o for o in chest.children if o.name.startswith(f"Upper arm_{side}"))
+    elbow = next(o for o in upper.children if o.name.startswith(f"Elbow_{side}"))
+    wrist = next(o for o in elbow.children if o.name.startswith(f"Wrist_{side}"))
     local = chest.matrix_world.inverted()
     v = local @ V(target_world) - upper.location
     axis = v.normalized()

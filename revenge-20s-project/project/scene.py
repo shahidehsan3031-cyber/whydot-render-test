@@ -24,10 +24,10 @@ def _walk_cycle(root, hip, chest, start_f, end_f, y0, y1, x0=0.0, x1=0.0, rot_z=
         key(root, f, p=(x, y, z), r=(0, 0, rot_z))
         key(chest, f, r=(4, 2.5 * sin(phase), 5 * cos(phase)))
         for s in (-1, 1):
-            th = next(o for o in hip.children if o.name == f"Thigh_{s}")
-            kn = next(o for o in th.children if o.name == f"Knee_{s}")
-            ua = next(o for o in chest.children if o.name == f"Upper arm_{s}")
-            el = next(o for o in ua.children if o.name == f"Elbow_{s}")
+            th = next(o for o in hip.children if o.name.startswith(f"Thigh_{s}"))
+            kn = next(o for o in th.children if o.name.startswith(f"Knee_{s}"))
+            ua = next(o for o in chest.children if o.name.startswith(f"Upper arm_{s}"))
+            el = next(o for o in ua.children if o.name.startswith(f"Elbow_{s}"))
             sw = 24 * cos(phase) * s
             key(th, f, r=(sw, 0, 0))
             key(kn, f, r=(max(0, -sw * 0.9) + 8, 0, 0))
@@ -94,7 +94,7 @@ def stage(empty=False):
 
         # Bruiser steps in from left-front and throws devastating right hook at f68!
         motion(b1, (0, (-1.15, 0.10, 0.92), (0, 0, 126)), (46, (-0.72, 0.42, 0.92), (0, 0, 128)),
-               (60, (-0.64, 0.48, 0.92), (0, 0, 112)), (68, (-0.58, 0.52, 0.92), (0, 0, 146)),
+               (60, (-0.56, 0.54, 0.92), (0, 0, 115)), (68, (-0.48, 0.62, 0.92), (0, 0, 144)),
                (89, (-0.56, 0.56, 0.92), (0, 0, 138)))
         motion(b1_ch, (0, None, (6, 0, 0)), (58, None, (8, 0, -28)), (68, None, (12, 0, 34)), (89, None, (10, 0, 18)))
         for f, r_tgt, r_pole in [
@@ -135,17 +135,19 @@ def stage(empty=False):
             archive="Marcus_Down_Atlas",
         )
         # Lying battered on the wet asphalt, torso angled slightly toward camera, right arm extended in foreground
-        key(m2, 90, p=(0.06, 0.82, 0.16), r=(82, 18, -22))
-        key(m2, 179, p=(0.06, 0.82, 0.16), r=(82, 18, -22))
-        motion(m2_hd, (90, None, (-18, -14, 24)), (148, None, (-18, -14, 24)),
-               (158, None, (-10, -8, 14)), (179, None, (-8, -6, 12)))
+        # Sitting/slumped battered against the wet alley concrete so bruised face & foreground fist read clearly!
+        key(m2, 90, p=(0.04, 1.15, 0.20), r=(-42, 10, -14))
+        key(m2, 179, p=(0.04, 1.15, 0.20), r=(-42, 10, -14))
+        motion(m2_ch, (90, None, (-18, 8, 6)), (146, None, (-18, 8, 6)), (160, None, (-8, 4, 2)), (179, None, (-6, 2, 0)))
+        motion(m2_hd, (90, None, (22, -8, 10)), (148, None, (22, -8, 10)),
+               (158, None, (36, -2, 6)), (179, None, (38, 0, 4)))
         # Foreground hand rests open on wet concrete, then CLENCHES into a tight fist at f148-154!
         for f, curl_v in [(90, 0.12), (142, 0.15), (150, 1.0), (179, 1.0)]:
             bpy.context.scene.frame_set(f + 1)
-            reach(m2_ch, -1, alley.matrix_world @ V((-0.24, 0.18, 0.08)),
-                  alley.matrix_world @ V((-0.48, 0.55, 0.24)), f, hand_angles=(75, 0, 12), curl=curl_v)
-            reach(m2_ch,  1, alley.matrix_world @ V(( 0.32, 0.72, 0.12)),
-                  alley.matrix_world @ V(( 0.52, 0.92, 0.26)), f, curl=0.4)
+            reach(m2_ch, -1, alley.matrix_world @ V((-0.26, 0.42, 0.10)),
+                  alley.matrix_world @ V((-0.52, 0.78, 0.32)), f, hand_angles=(65, 0, 14), curl=curl_v)
+            reach(m2_ch,  1, alley.matrix_world @ V(( 0.36, 0.85, 0.14)),
+                  alley.matrix_world @ V(( 0.56, 1.05, 0.34)), f, curl=0.4)
 
         # Three strangers walking away down the misty alley
         b2, b2_hip, b2_ch, _ = build_actor(s2, "Bruiser_Leave", "bruiser", face_look="sneer")
@@ -160,16 +162,16 @@ def stage(empty=False):
         ( 0, (-0.18, -0.35, 1.56), ( 0.00, 1.00, 1.52), 0.62, -3),
         (26, ( 0.14, -0.42, 1.54), ( 0.00, 1.00, 1.52), 0.68,  2),
         (54, (-0.36, -1.58, 1.46), ( 0.00, 0.92, 1.38), 1.88, -5),
-        (68, (-0.10, -1.32, 1.42), ( 0.04, 1.00, 1.46), 1.62, 11),
+        (68, (-0.18, -1.65, 1.44), (-0.06, 0.92, 1.42), 1.98, 9),
         (89, (-0.42, -1.72, 1.12), ( 0.12, 1.12, 0.92), 1.98, -8),
     ], stop=3.4)
 
     camera("02 | Broken Concrete", alley, 90, [
-        ( 90, ( 0.24, -1.35, 0.42), ( 0.00, 1.80, 0.46), 1.28, -4),
-        (138, (-0.18, -0.78, 0.34), (-0.04, 0.48, 0.24), 0.74, -2),
-        (156, (-0.14, -0.52, 0.30), (-0.02, 0.56, 0.24), 0.50,  0),
-        (179, (-0.11, -0.45, 0.30), (-0.02, 0.56, 0.24), 0.46,  0),
-    ], stop=2.8)
+        ( 90, ( 0.26, -1.10, 0.52), ( 0.02, 1.25, 0.54), 1.32, -3),
+        (138, (-0.12, -0.45, 0.56), ( 0.04, 1.15, 0.54), 0.88, -1),
+        (156, (-0.08, -0.15, 0.62), ( 0.04, 1.18, 0.58), 0.62,  0),
+        (179, (-0.06, -0.08, 0.62), ( 0.04, 1.18, 0.58), 0.58,  0),
+    ], stop=5.6)
 
     # =========================================================================
     # ACT 2: DAWN TRAINING MONTAGE (Frames 180 - 344, 6.0 - 11.47s)
@@ -189,8 +191,8 @@ def stage(empty=False):
         motion(m3_ch, (180, None, (26, 0, 0)), (214, None, (6, 0, 12)), (244, None, (4, 0, 16)))
         motion(m3_hd, (180, None, (-18, 0, 8)), (214, None, (-4, 0, -8)), (244, None, (-2, 0, -10)))
         for s in (-1, 1):
-            th = next(o for o in m3_hip.children if o.name == f"Thigh_{s}")
-            kn = next(o for o in th.children if o.name == f"Knee_{s}")
+            th = next(o for o in m3_hip.children if o.name.startswith(f"Thigh_{s}"))
+            kn = next(o for o in th.children if o.name.startswith(f"Knee_{s}"))
             key(th, 180, r=(-62 if s < 0 else -42, 0, 0))
             key(kn, 180, r=(98 if s < 0 else 72, 0, 0))
             key(th, 214, r=(-14 if s < 0 else 12, 0, 0))
@@ -216,10 +218,10 @@ def stage(empty=False):
             archive="Marcus_Gym_Atlas",
         )
         # Positioned facing +Y (rot_z=180) right in front of the crimson heavy bag at (0, 0.85)
-        motion(m4, (245, (0.0, 0.04, 0.90), (0, 0, 170)), (260, (0.0, 0.08, 0.90), (0, 0, 162)),
-               (280, (0.0, 0.10, 0.90), (0, 0, 192)), (300, (0.0, 0.08, 0.90), (0, 0, 158)),
-               (322, (0.0, 0.14, 0.90), (0, 0, 198)), (336, (0.0, 0.08, 0.90), (0, 0, 174)),
-               (344, (0.0, 0.08, 0.90), (0, 0, 174)))
+        motion(m4, (245, (0.0, 0.18, 0.90), (0, 0, 170)), (260, (0.0, 0.24, 0.90), (0, 0, 162)),
+               (280, (0.0, 0.26, 0.90), (0, 0, 192)), (300, (0.0, 0.24, 0.90), (0, 0, 158)),
+               (322, (0.0, 0.28, 0.90), (0, 0, 198)), (336, (0.0, 0.22, 0.90), (0, 0, 174)),
+               (344, (0.0, 0.22, 0.90), (0, 0, 174)))
         motion(m4_ch, (245, None, (8, 0, 0)), (260, None, (10, 0, -24)), (280, None, (12, 0, 28)),
                (300, None, (12, 0, -30)), (322, None, (16, 0, 36)), (336, None, (6, 0, -8)), (344, None, (6, 0, -8)))
         motion(m4_hd, (245, None, (-4, 0, 0)), (260, None, (-6, 0, 18)), (280, None, (-6, 0, -20)),
@@ -227,8 +229,8 @@ def stage(empty=False):
 
         # Athletic boxer leg stance
         for s in (-1, 1):
-            th = next(o for o in m4_hip.children if o.name == f"Thigh_{s}")
-            kn = next(o for o in th.children if o.name == f"Knee_{s}")
+            th = next(o for o in m4_hip.children if o.name.startswith(f"Thigh_{s}"))
+            kn = next(o for o in th.children if o.name.startswith(f"Knee_{s}"))
             key(th, 245, r=(-16 if s < 0 else 18, 0, 0))
             key(kn, 245, r=(20, 0, 0))
 
@@ -363,12 +365,12 @@ def stage(empty=False):
                (472, (0.05, 10.35, 0.95), (0, 0, 4)), (515, (0.05, 10.45, 0.95), (0, 0, 0)),
                (555, (0.05, 10.45, 0.95), (0, 0, 0)), (566, (0.35, 11.15, 0.42), (72, -18, 24)),
                (599, (0.42, 11.30, 0.18), (86, -22, 30)))
-        motion(b6, (430, (-0.88, 10.05, 0.92), (0, 0, -110)), (455, (-0.88, 10.05, 0.92), (0, 0, -110)),
-               (476, (-0.82, 10.15, 0.92), (0, 0, -18)), (555, (-0.82, 10.15, 0.92), (0, 0, -18)),
-               (568, (-1.25, 10.85, 0.26), (78, 24, -40)), (599, (-1.30, 10.95, 0.18), (85, 28, -44)))
-        motion(k6, (430, (0.92, 10.10, 0.82), (0, 0, 115)), (454, (0.92, 10.10, 0.82), (0, 0, 115)),
-               (478, (1.12, 10.65, 0.82), (0, 0, 22)), (555, (1.18, 10.85, 0.82), (0, 0, 22)),
-               (572, (1.65, 11.45, 0.24), (80, -20, 48)), (599, (1.72, 11.55, 0.18), (86, -22, 52)))
+        motion(b6, (430, (-0.64, 10.15, 0.92), (0, 0, -110)), (455, (-0.64, 10.15, 0.92), (0, 0, -110)),
+               (476, (-0.60, 10.20, 0.92), (0, 0, -16)), (555, (-0.60, 10.20, 0.92), (0, 0, -16)),
+               (568, (-1.15, 10.95, 0.26), (78, 24, -40)), (599, (-1.20, 11.05, 0.18), (85, 28, -44)))
+        motion(k6, (430, (0.64, 10.20, 0.82), (0, 0, 115)), (454, (0.64, 10.20, 0.82), (0, 0, 115)),
+               (478, (0.66, 10.45, 0.82), (0, 0, 20)), (555, (0.68, 10.55, 0.82), (0, 0, 20)),
+               (572, (1.35, 11.35, 0.24), (80, -20, 48)), (599, (1.42, 11.45, 0.18), (86, -22, 52)))
 
         # Strangers' defensive arms in Shot 6
         for f in (430, 475):
@@ -390,10 +392,10 @@ def stage(empty=False):
     ], stop=3.4)
 
     camera("06 | Cornered", underpass, 430, [
-        (430, (-0.96, 5.42, 1.42), (0.0, 10.20, 1.42), 2.18, -2),
-        (476, (-0.78, 6.32, 1.46), (0.0, 10.25, 1.44), 1.86,  3),
-        (514, (-0.54, 7.18, 1.48), (0.0, 10.30, 1.46), 1.54,  0),
-    ], stop=4.5)
+        (430, (-0.82, 4.90, 1.44), (0.0, 10.20, 1.44), 2.75, -2),
+        (476, (-0.64, 5.95, 1.46), (0.0, 10.25, 1.46), 2.55,  2),
+        (514, (-0.48, 6.75, 1.48), (0.0, 10.30, 1.48), 2.25,  0),
+    ], stop=5.0)
 
     camera("07 | Final Strike", underpass, 515, [
         (515, ( 0.28,  9.45, 1.54), (0.0,  8.25, 1.52), 0.62, -2),

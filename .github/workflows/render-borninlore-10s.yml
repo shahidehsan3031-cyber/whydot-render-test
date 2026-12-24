@@ -1,0 +1,108 @@
+name: Render Born in Lore 10s (Blender 5.3 Graphic-Novel Engine)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag"
+        required: false
+        default: "borninlore-10s-v1"
+
+permissions:
+  contents: write
+
+jobs:
+  render_shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { idx: 0, start: 0, end: 19 }
+          - { idx: 1, start: 20, end: 39 }
+          - { idx: 2, start: 40, end: 59 }
+          - { idx: 3, start: 60, end: 79 }
+          - { idx: 4, start: 80, end: 99 }
+          - { idx: 5, start: 100, end: 119 }
+          - { idx: 6, start: 120, end: 139 }
+          - { idx: 7, start: 140, end: 159 }
+          - { idx: 8, start: 160, end: 179 }
+          - { idx: 9, start: 180, end: 199 }
+          - { idx: 10, start: 200, end: 219 }
+          - { idx: 11, start: 220, end: 239 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Xvfb, Mesa OpenGL/EGL & Blender 5.3 bpy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 libglu1-mesa libxi6 libxkbcommon0 libxrender1 libsm6 libxxf86vm1 libxfixes3 libegl1 libglx-mesa0
+          python -m pip install --upgrade pip
+          python -m pip install -r borninlore-10s/requirements.txt
+      - name: Render 1920x1080 frames ${{ matrix.start }}-${{ matrix.end }}
+        run: |
+          xvfb-run -a -s '-screen 0 1280x720x24' python -B borninlore-10s/render_engine.py borninlore-10s/out --scene borninlore-10s/scene_borninlore.py --length 240 --fps 24 --width 1920 --height 1080 --span ${{ matrix.start }} ${{ matrix.end }}
+          ls borninlore-10s/out/frames/*.png | wc -l
+          tar -cf frames-chunk-${{ matrix.idx }}.tar -C borninlore-10s/out/frames .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: borninlore-frames-${{ matrix.idx }}
+          path: frames-chunk-${{ matrix.idx }}.tar
+          retention-days: 5
+
+  master_and_release:
+    needs: render_shards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: borninlore-frames-*
+          merge-multiple: true
+          path: chunks
+      - name: Assemble 240 frames + audio + overlay and master to -14 LUFS
+        run: |
+          set -e
+          mkdir -p out/frames
+          for f in chunks/frames-chunk-*.tar; do
+            tar -xf "$f" -C out/frames
+          done
+          echo "Assembled frames:"
+          ls out/frames/*.png | wc -l
+
+          base64 -d borninlore-10s/assets_b64/vo_raw.mp3.b64 > out/vo_raw.mp3
+          base64 -d borninlore-10s/assets_b64/music_bed.mp3.b64 > out/music_bed.mp3
+          base64 -d borninlore-10s/assets_b64/sfx_bed.mp3.b64 > out/sfx_bed.mp3
+          base64 -d borninlore-10s/assets_b64/overlay_caleb.png.b64 > out/overlay_caleb.png
+
+          cat << 'EOF' > out/filter.txt
+          [0:v]fps=24,setsar=1[vbase];
+          [1:v]format=rgba,fade=t=in:st=0.65:d=0.18:alpha=1,fade=t=out:st=2.55:d=0.22:alpha=1[ov];
+          [vbase][ov]overlay=0:0:enable='between(t,0.60,2.80)',vignette=PI/5:eval=init,noise=alls=4:allf=t+u,fade=t=in:st=0:d=0.18,fade=t=out:st=9.65:d=0.35,format=yuv420p[vout];
+          [2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,highpass=f=80,equalizer=f=200:t=q:w=1.2:g=2.5,equalizer=f=3500:t=q:w=1.5:g=2.0,acompressor=threshold=-18dB:ratio=3:attack=5:release=60,volume=1.35,apad=whole_dur=10.0[vo];
+          [3:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,lowpass=f=8500,volume=0.38[mus];
+          [4:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.45[sfx];
+          [vo][mus][sfx]amix=inputs=3:duration=first:dropout_transition=0:normalize=0,loudnorm=I=-14:TP=-1.0:LRA=7,atrim=0:10.0,asetpts=PTS-STARTPTS[aout]
+          EOF
+
+          ffmpeg -y -hide_banner -loglevel error             -framerate 24 -i "out/frames/%04d.png"             -loop 1 -t 3.0 -r 24 -i out/overlay_caleb.png             -i out/vo_raw.mp3 -i out/music_bed.mp3 -i out/sfx_bed.mp3             -filter_complex_script out/filter.txt             -map "[vout]" -map "[aout]"             -c:v libx264 -preset medium -crf 18 -r 24 -pix_fmt yuv420p             -c:a aac -b:a 192k -ar 44100 -movflags +faststart             out/sample_10s_engine.mp4
+
+          ffmpeg -y -hide_banner -loglevel error -i out/sample_10s_engine.mp4             -vf "fps=2,scale=384:216,drawtext=text='%{pts\:flt}s':x=8:y=8:fontsize=18:fontcolor=white:box=1:boxcolor=black@0.7,tile=5x4"             -frames:v 1 -q:v 2 out/sample_10s_engine_sheet.jpg
+
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 out/sample_10s_engine.mp4
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag || 'borninlore-10s-v1' }}"
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          git push --delete origin "$TAG" 2>/dev/null || true
+          gh release create "$TAG"             out/sample_10s_engine.mp4             out/sample_10s_engine_sheet.jpg             --title "Born in Lore 10s Graphic-Novel Engine Master ($TAG)"             --notes "240-frame 1920x1080 24fps Blender 5.3 EEVEE cel-shaded Telltale graphic-novel render with -14 LUFS mix."

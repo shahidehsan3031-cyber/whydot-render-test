@@ -1,0 +1,105 @@
+name: render-crow-hawk
+
+# "The Bird Who Faked the Hawk." — 2,993 frames (99.75 s @ 30 fps) at 1080x1920
+# Split across 20 parallel Ubuntu runners (SwiftShader WebGL2), chunks encoded
+# at full HD, concatenated into crow-hawk-silent.mp4, uploaded as artifact + release.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { idx: 0, start: 0, end: 149, n: 150 }
+          - { idx: 1, start: 150, end: 299, n: 150 }
+          - { idx: 2, start: 300, end: 449, n: 150 }
+          - { idx: 3, start: 450, end: 599, n: 150 }
+          - { idx: 4, start: 600, end: 749, n: 150 }
+          - { idx: 5, start: 750, end: 899, n: 150 }
+          - { idx: 6, start: 900, end: 1049, n: 150 }
+          - { idx: 7, start: 1050, end: 1199, n: 150 }
+          - { idx: 8, start: 1200, end: 1349, n: 150 }
+          - { idx: 9, start: 1350, end: 1499, n: 150 }
+          - { idx: 10, start: 1500, end: 1649, n: 150 }
+          - { idx: 11, start: 1650, end: 1799, n: 150 }
+          - { idx: 12, start: 1800, end: 1949, n: 150 }
+          - { idx: 13, start: 1950, end: 2099, n: 150 }
+          - { idx: 14, start: 2100, end: 2249, n: 150 }
+          - { idx: 15, start: 2250, end: 2399, n: 150 }
+          - { idx: 16, start: 2400, end: 2549, n: 150 }
+          - { idx: 17, start: 2550, end: 2699, n: 150 }
+          - { idx: 18, start: 2700, end: 2849, n: 150 }
+          - { idx: 19, start: 2850, end: 2992, n: 143 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Copy bundled three.module.js & install Playwright + Chromium
+        working-directory: crow-hawk-project
+        run: |
+          mkdir -p web/lib
+          cp ../project/web/lib/three.module.js web/lib/three.module.js
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }} (1080x1920)
+        working-directory: crow-hawk-project
+        run: node render.mjs frames "${{ matrix.start }}-${{ matrix.end }}"
+      - name: Encode chunk (1080x1920 30fps)
+        working-directory: crow-hawk-project
+        run: |
+          ffmpeg -v error -y -framerate 30 -start_number ${{ matrix.start }} -i frames/f%04d.jpg -frames:v ${{ matrix.n }} \
+            -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -r 30 \
+            crow-chunk-${{ matrix.idx }}.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 crow-chunk-${{ matrix.idx }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crow-chunk-${{ matrix.idx }}
+          path: crow-hawk-project/crow-chunk-${{ matrix.idx }}.mp4
+          retention-days: 7
+
+  concat:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: crow-chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Concat 20 chunks into crow-hawk-silent.mp4
+        run: |
+          ls -la chunks
+          for i in $(seq 0 19); do echo "file '$PWD/chunks/crow-chunk-$i.mp4'"; done > list.txt
+          ffmpeg -v error -y -f concat -safe 0 -i list.txt -c copy crow-hawk-silent.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate,codec_name -of default=noprint_wrappers=1 crow-hawk-silent.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crow-hawk-film
+          path: crow-hawk-silent.mp4
+          retention-days: 7
+      - name: Publish release asset for fast download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete crow-hawk-latest --yes 2>/dev/null || true
+          git tag -d crow-hawk-latest 2>/dev/null || true
+          gh release create crow-hawk-latest crow-hawk-silent.mp4 --title "Crow Hawk 3D Render" --notes "20-runner 1080x1920 30fps render of The Bird Who Faked the Hawk."

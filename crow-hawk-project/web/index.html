@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>The Bird Who Faked the Hawk — 3D Short</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+    canvas { display: block; width: 1080px; height: 1920px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <script>
+    window.addEventListener('error', e => {
+      window.err = String(e.message || e);
+      console.error('ERR', window.err);
+    });
+    window.addEventListener('unhandledrejection', e => {
+      window.err = String(e.reason);
+      console.error('ERR', window.err);
+    });
+  </script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

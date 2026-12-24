@@ -1,0 +1,36 @@
+{
+  "narrator": {
+    "voice": "en-GB-RyanNeural",
+    "rate": "+6%"
+  },
+  "lines": [
+    {
+      "text": "Three strangers jumped him in a rain-slick alley.",
+      "gap": 0.35
+    },
+    {
+      "text": "They left him broken on the concrete.",
+      "gap": 0.6
+    },
+    {
+      "text": "He didn't call the police.",
+      "gap": 0.4
+    },
+    {
+      "text": "Every dawn, he rebuilt himself until his knuckles bled.",
+      "gap": 0.85
+    },
+    {
+      "text": "Six months later, he knew every face.",
+      "gap": 0.35
+    },
+    {
+      "text": "One by one, he hunted them through the dark.",
+      "gap": 0.35
+    },
+    {
+      "text": "And this time, he stood alone.",
+      "gap": 0.3
+    }
+  ]
+}

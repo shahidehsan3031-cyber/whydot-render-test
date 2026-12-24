@@ -57,7 +57,7 @@ export const LIGHTS = {
     skyTop: '#2c3a6e', skyHor: '#e8805a', sunDisc: '#ffd9a8', sunSize: 0.003, sat: 1.08, gain: '#e8d4f0', vig: 0.30, shadowExt: 16 },
   nightVillage: { az: -118, el: 42, sky: '#5a648e', ground: '#2c2836', hemi: 0.64, sun: '#c8d6ff', sunI: 1.55, fog: '#232030', fogNear: 14, fogFar: 100,
     skyTop: '#0c1226', skyHor: '#3a3450', sunDisc: '#dfe9ff', sunSize: 0.0016, sat: 1.03, gain: '#b9c4e4', lift: '#05060c', vig: 0.36, shadowExt: 16 },
-  night: { az: -118, el: 42, sky: '#5a6c94', ground: '#2e3242', hemi: 0.55, sun: '#bcd2ff', sunI: 1.35, fog: '#1d2739', fogNear: 16, fogFar: 110,
+  night: { az: -118, el: 42, sky: '#5a6c94', ground: '#2e3242', hemi: 0.62, sun: '#bcd2ff', sunI: 1.50, fog: '#1d2739', fogNear: 16, fogFar: 110,
     skyTop: '#0a1428', skyHor: '#2c3a58', sunDisc: '#dfe9ff', sunSize: 0.0016, sat: 1.03, gain: '#aebfe0', lift: '#04060d', vig: 0.34, shadowExt: 16 },
   nightDeep: { az: -118, el: 42, sky: '#46587c', ground: '#232733', hemi: 0.40, sun: '#a9c2f2', sunI: 1.0, fog: '#141b2a', fogNear: 12, fogFar: 90,
     skyTop: '#060d1d', skyHor: '#22314e', sunDisc: '#dfe9ff', sunSize: 0.0016, sat: 1.0, gain: '#9db1d8', lift: '#03050a', vig: 0.40, shadowExt: 16 },
@@ -74,7 +74,7 @@ const SEGS = [
   { a: 513,  b: 625,  pos: [0.20, 1.15, 4.60],   lookA: [0.90, 0.40, -1.90], lookB: [0.10, 0.42, -1.10], fov: 46, focus: [0.40, 0.42, -1.40], cinf: 3.2 }, // S06 walks back, head high
   { a: 626,  b: 715,  pos: [-0.95, 0.88, 1.95],  look: [1.15, 0.42, -1.95],   fov: 46, focus: [0.60, 0.45, -1.20], cinf: 3.4 }, // S07 the stare (over the fox's shoulder)
   { a: 716,  b: 800,  pos: [0.35, 1.02, 2.60],   look: [-0.80, 0.60, -1.10],  fov: 45, focus: [-0.85, 0.62, -1.15], cinf: 3.6 }, // S08 "God made me king" — climbs the rock
-  { a: 801,  b: 916,  pos: [1.95, 0.74, 0.95],   look: [0.95, 0.60, -1.05],   fov: 42, focus: [0.95, 0.62, -1.05], cinf: 5.5 }, // S09 the lion believes (medium single)
+  { a: 801,  b: 916,  pos: [0.30, 0.78, 1.55],   look: [0.10, 0.55, -0.99],   fov: 42, focus: [0.10, 0.58, -0.99], cinf: 5.5 }, // S09 the lion believes (medium single)
   { a: 917,  b: 1005, pos: [1.80, 1.25, 0.85],   look: [1.55, 0.45, -3.80],   fov: 47, focus: [1.60, 0.50, -3.60], cinf: 3.0 }, // S10 the lion hunts
   { a: 1006, b: 1102, pos: [0.90, 1.18, 3.15],   look: [-0.30, 0.48, -1.60],  fov: 46, focus: [-0.20, 0.50, -1.50], cinf: 3.2 }, // S11 leopard carries the meat
   { a: 1103, b: 1251, pos: [0.50, 1.06, 2.95],   look: [-0.60, 0.55, -1.05],  fov: 45, focus: [-0.70, 0.55, -1.10], cinf: 3.6 }, // S12 the fox eats first
@@ -85,15 +85,15 @@ const SEGS = [
   { a: 1705, b: 1817, pos: [-0.02, 0.94, 0.80],  look: [-0.85, 0.76, -1.15],  fov: 42, focus: [-0.85, 0.80, -1.15], cinf: 5.0 }, // S17 his mouth opens (medium close)
   { a: 1818, b: 1864, pos: [-0.22, 0.92, 0.38],  look: [-0.85, 0.80, -1.15],  fov: 40, focus: [-0.85, 0.82, -1.15], cinf: 6.5 }, // S18 HE HOWLED (peak close-up)
   { a: 1865, b: 1965, pos: [0.30, 1.18, 4.75],   look: [-0.20, 0.48, -1.50],  fov: 47, focus: [-0.10, 0.50, -1.35], cinf: 2.8 }, // S19 the freeze
-  { a: 1966, b: 2045, pos: [1.78, 0.68, 0.60],   look: [0.95, 0.58, -1.05],   fov: 41, focus: [0.95, 0.60, -1.05], cinf: 6.0 }, // S20 the lion opens his eyes
+  { a: 1966, b: 2045, pos: [0.30, 0.66, 1.55],   look: [0.10, 0.50, -0.99],   fov: 41, focus: [0.10, 0.52, -0.99], cinf: 6.0 }, // S20 the lion opens his eyes
   { a: 2046, b: 2130, pos: [0.40, 1.02, 3.35],   look: [0.40, 0.48, -1.70],   fov: 46, focus: [0.40, 0.50, -1.60], cinf: 3.2 }, // S21 they stand up
   { a: 2131, b: 2215, pos: [-0.70, 1.06, 3.65],  look: [0.60, 0.48, -1.60],   fov: 46, focus: [0.55, 0.50, -1.55], cinf: 3.2 }, // S22 the walk toward the rock
-  { a: 2216, b: 2308, pos: [0.15, 1.02, 2.25],   look: [-0.80, 0.60, -1.15],  fov: 44, focus: [-0.85, 0.62, -1.15], cinf: 3.8 }, // S23 "I am the king!"
-  { a: 2309, b: 2416, pos: [0.30, 1.12, 2.55],   look: [-0.85, 0.60, -1.15],  fov: 45, focus: [-0.85, 0.62, -1.15], cinf: 3.6 }, // S24 no hole
+  { a: 2216, b: 2308, pos: [-0.25, 1.02, 2.45],  look: [-0.80, 0.60, -1.15],  fov: 44, focus: [-0.85, 0.62, -1.15], cinf: 3.8 }, // S23 "I am the king!"
+  { a: 2309, b: 2416, pos: [-0.15, 1.12, 2.70],  look: [-0.85, 0.60, -1.15],  fov: 45, focus: [-0.85, 0.62, -1.15], cinf: 3.6 }, // S24 no hole
   { a: 2417, b: 2515, pos: [0.30, 1.22, 5.25],   look: [-0.30, 0.40, -1.60],  fov: 47, focus: [-0.20, 0.42, -1.50], cinf: 2.6 }, // S25 the quiet forest (empty)
   { a: 2516, b: 2625, pos: [0.45, 1.06, 3.35],   look: [-0.85, 0.55, -1.15],  fov: 45, focus: [-0.85, 0.57, -1.15], cinf: 3.4 }, // S26 the empty rock, morning
   { a: 2626, b: 2715, pos: [-0.12, 0.96, 0.95],  look: [-0.70, 0.58, -1.08],  fov: 42, focus: [-0.71, 0.57, -1.07], cinf: 6.0 }, // S27 blue fur on the stones
-  { a: 2716, b: 2808, pos: [0.50, 1.12, 3.95],   look: [0.30, 0.42, -1.30],   fov: 46, focus: [0.30, 0.45, -1.25], cinf: 3.2 }, // S28 the lion eats alone
+  { a: 2716, b: 2808, pos: [0.10, 1.00, 3.60],   look: [0.30, 0.50, -1.05],   fov: 46, focus: [0.30, 0.48, -1.10], cinf: 3.2 }, // S28 the lion eats alone
   { a: 2809, b: 2901, pos: [-1.28, 0.86, -0.45], look: [-2.65, 0.48, -3.35],  fov: 44, focus: [-2.65, 0.50, -3.35], cinf: 4.2 }, // S29 they howl again
   { a: 2902, b: 2991, pos: [0.40, 1.06, 3.65],   look: [-0.85, 0.55, -1.15],  fov: 45, focus: [-0.85, 0.57, -1.15], cinf: 3.4 }, // S30 no king answered (empty rock, moon)
 ];

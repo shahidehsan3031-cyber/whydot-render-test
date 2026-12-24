@@ -145,7 +145,8 @@ export async function createCast({ THREE, scene, addBlob, add, ico, std }) {
     [[0, 0, 0, 0.055], [0.07, 0.01, 0.03, 0.04], [-0.06, 0.005, -0.02, 0.045]].forEach(([x, y, z, r], i) => {
       const m = add(ico(r), std(cols[i], { roughness: 1 }), x, y, z, furTuft, { cast: false }); m.scale.y = 0.45;
     });
-    furTuft.position.set(ROCK.x + 0.14, ROCK.topY + 0.005, ROCK.z - 0.08);
+    furTuft.position.set(ROCK.x + 0.02, ROCK.topY + 0.065, ROCK.z + 0.22);
+    furTuft.scale.setScalar(1.35);
     furTuft.visible = false; scene.add(furTuft);
   }
 

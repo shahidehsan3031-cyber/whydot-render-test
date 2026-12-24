@@ -118,9 +118,9 @@ export function createWorldState(ctx) {
         } else if (u < 0.60) { // the climb over the rim (now the blue fox)
           const v = (u - 0.36) / 0.24;
           const x = lerp(vat.x, vat.x + 0.78, v), z = lerp(vat.z, vat.z + 0.38, v);
-          const y = lerp(0.30, 0, M.smooth(v)) + Math.sin(v * Math.PI) * 0.22;
+          const y = lerp(0.26, 0, M.smooth(v)) + Math.sin(v * Math.PI) * 0.10;
           place(foxBlue, 'foxBlue', x, z, 0.95, y);
-          play(foxBlue, 'Jump', lt);
+          play(foxBlue, 'Walk', lt * 1.6);
           if (blobs.foxBlue) blobs.foxBlue.visible = false;
         } else if (u < 0.86) { // the shake-off: blue drops fly
           place(foxBlue, 'foxBlue', vat.x + 0.82, vat.z + 0.42, -0.45);
@@ -228,7 +228,7 @@ export function createWorldState(ctx) {
           play(leopard, 'Idle', lt);
           dampB(leopard, 'head', 0.4); applyHead(leopard, -0.30, 0);
         }
-        place(lion, 'lion', 0.95, -1.05, -1.50); play(lion, 'Idle', f / 30);
+        place(lion, 'lion', 1.55, -0.80, -1.50); play(lion, 'Idle', f / 30);
         break;
       }
       case 'S12': { // the fox eats first; the others wait, then eat after him
@@ -375,8 +375,8 @@ export function createWorldState(ctx) {
         if (blobs.foxBlue) blobs.foxBlue.visible = false;
         play(foxBlue, 'Bark', lt);
         dampB(foxBlue, 'head', 0.3); applyHead(foxBlue, -0.25, 0.15);
-        move(lion, 'lion', [0.55, -1.45], [0.22, -1.28], u, 'Walk', 1.5); // they do not stop
-        move(leopard, 'leopard', [1.35, -1.85], [0.98, -1.62], u, 'Walk', 1.9);
+        move(lion, 'lion', [0.55, -1.45], [0.48, -1.38], u, 'Walk', 1.5); // they do not stop
+        move(leopard, 'leopard', [1.35, -1.85], [1.18, -1.72], u, 'Walk', 1.9);
         break;
       }
       case 'S24': { // he looked for a hole. There was no hole.
@@ -394,8 +394,8 @@ export function createWorldState(ctx) {
         if (blobs.foxBlue) blobs.foxBlue.visible = false;
         if (dashing) play(foxBlue, 'Run', lt * 1.6);
         else { play(foxBlue, 'Idle_Alert', lt); dampB(foxBlue, 'head', 0.3); applyHead(foxBlue, 0.05, Math.sin(lt * 2.2) * 0.5); }
-        place(lion, 'lion', 0.22, -1.28, -1.62); play(lion, 'Idle_Alert', lt);
-        place(leopard, 'leopard', 0.98, -1.62, -1.35); play(leopard, 'Idle_Alert', lt);
+        place(lion, 'lion', 0.48, -1.38, -1.62); play(lion, 'Idle_Alert', lt);
+        place(leopard, 'leopard', 1.18, -1.72, -1.35); play(leopard, 'Idle_Alert', lt);
         break;
       }
       case 'S25': break; // the moon went down. The forest went quiet. (empty frame)
@@ -403,7 +403,7 @@ export function createWorldState(ctx) {
       case 'S27': { // only blue fur lay on the stones
         furTuft.visible = true;
         const lift = Math.exp(-Math.pow((u - 0.55) * 5.5, 2));
-        furTuft.position.y = rock.topY + 0.005 + lift * 0.035;
+        furTuft.position.y = rock.topY + 0.065 + lift * 0.035;
         furTuft.rotation.y = lift * 0.4;
         break;
       }
